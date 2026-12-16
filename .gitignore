@@ -1,0 +1,4 @@
+    `# Abaikan file OS dan konfigurasi editor lokal
+.DS_Store
+Thumbs.db
+.vscode/
