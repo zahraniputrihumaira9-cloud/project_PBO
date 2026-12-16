@@ -1,70 +1,91 @@
 <?php
+// Dikerjakan oleh: Kiki
+// Materi: Abstract Class, Enkapsulasi, dan Asosiasi ("Has-a") ke objek User
+
+namespace KasKu\Models;
+
+use KasKu\Contracts\TransaksiInterface;
+use KasKu\Exceptions\KasKuException;
+
 abstract class Transaksi implements TransaksiInterface
 {
-    private Database $db;
-    private Akun $akun;           // Association: Transaksi berhubungan dengan Akun
-    private Kategori $kategori;   // Association: Transaksi berhubungan dengan Kategori
+    protected int $id;
+    // ASOSIASI ("Has-a"): Transaksi menyimpan referensi objek User pencatat secara permanen
+    protected User $pencatat;
+    private string $kategori;
     private float $nominal;
+    private string $keterangan;
     private string $tanggal;
-    private string $catatan;
 
-    public function __construct(Database $db, Akun $akun, Kategori $kategori, float $nominal, string $tanggal, string $catatan = '')
-    {
-        $this->db = $db;
-        $this->akun = $akun;
-        $this->kategori = $kategori;
+    public function __construct(
+        int $id,
+        User $pencatat,
+        string $kategori,
+        float $nominal,
+        string $keterangan,
+        string $tanggal
+    ) {
+        $this->id = $id;
+        $this->pencatat = $pencatat;
+        $this->setKategori($kategori);
         $this->setNominal($nominal);
+        $this->setKeterangan($keterangan);
         $this->tanggal = $tanggal;
-        $this->catatan = $catatan;
+    }
+
+    public function getId(): int
+    {
+        return $this->id;
+    }
+
+    public function getPencatat(): User
+    {
+        return $this->pencatat;
+    }
+
+    public function getKategori(): string
+    {
+        return $this->kategori;
+    }
+
+    public function setKategori(string $kategori): void
+    {
+        $kategori = trim($kategori);
+        if ($kategori === '') {
+            throw new KasKuException('Kategori transaksi tidak boleh kosong.');
+        }
+        $this->kategori = $kategori;
+    }
+
+    public function getNominal(): float
+    {
+        return $this->nominal;
     }
 
     public function setNominal(float $nominal): void
     {
         if ($nominal <= 0) {
-            throw new NominalTidakValidException("Nominal harus lebih besar dari 0");
+            throw new KasKuException('Nominal transaksi harus lebih besar dari 0.');
         }
         $this->nominal = $nominal;
     }
 
-    // Method abstract: wajib diisi oleh class turunan
-    abstract protected function validasi(): void;
-
-    public function simpan(): bool
+    public function getKeterangan(): string
     {
-        if ($this->kategori->getJenis() !== $this->getJenis()) {
-            throw new Exception("Kategori '{$this->kategori->getNama()}' bukan kategori {$this->getJenis()}");
-        }
-        $this->validasi();
-
-        $pdo = $this->db->getKoneksi();
-        try {
-            $pdo->beginTransaction();
-            $stmt = $pdo->prepare(
-                "INSERT INTO transaksi (akun_id, kategori_id, jenis, nominal, catatan, tanggal)
-                 VALUES (:akun, :kategori, :jenis, :nominal, :catatan, :tanggal)"
-            );
-            $stmt->execute([
-                'akun'     => $this->akun->getId(),
-                'kategori' => $this->kategori->getId(),
-                'jenis'    => $this->getJenis(),
-                'nominal'  => $this->nominal,
-                'catatan'  => $this->catatan,
-                'tanggal'  => $this->tanggal,
-            ]);
-            $this->akun->ubahSaldo($this->hitungDampakSaldo());
-            $pdo->commit();
-            return true;
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            throw $e;
-        }
+        return $this->keterangan;
     }
 
-    public function getAkun(): Akun { return $this->akun; }
-    public function getKategori(): Kategori { return $this->kategori; }
-    public function getNominal(): float { return $this->nominal; }
-    public function getTanggal(): string { return $this->tanggal; }
-    public function getCatatan(): string { return $this->catatan; }
+    public function setKeterangan(string $keterangan): void
+    {
+        $keterangan = trim($keterangan);
+        if ($keterangan === '') {
+            throw new KasKuException('Keterangan transaksi wajib diisi.');
+        }
+        $this->keterangan = $keterangan;
+    }
+
+    public function getTanggal(): string
+    {
+        return $this->tanggal;
+    }
 }
