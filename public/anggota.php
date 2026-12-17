@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         );
         $pesan = 'Pengguna baru berhasil ditambahkan.';
     } catch (KasKuException $e) {
-        $error = $e->getMessage();
+        $error = $e->getMessage();=
     }
 }
 
